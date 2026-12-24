@@ -1,0 +1,199 @@
+"""E01 verifier adapted from independently authored static verification design.
+No algorithm imports or execution. Oracle-only mode cannot read candidate, mapping or schedule.
+Final mode requires byte-identical prior oracle receipt. Private analysis only.
+"""
+import json, hashlib, os, sys, stat
+from pathlib import Path
+from fractions import Fraction
+R=Path("[REDACTED_HISTORICAL_PRIVATE_ROOT]")
+V=R/"verifier"
+EH="3d121baebcb9f68d5d881241dcc73221b8a9c6f1a186e60d6dfc9f9624e2048e"
+MH="2ada8a29416c734ac7e87c0daaba0808b4d10553235acb95146bf764e52adc17"
+SH="680fd076d900d690301bbab3c97e7ea025255c73a13ca18692609ee833dd6800"
+SRC={"oracle":"e426b6af5de7d8ee856ab32bf06627a57abdc83df9cffab1ad6843554e6ba7ac","candidate":"39df6c63992813764aac1672d81e67bda1da6a38aeb237803fc2fc6a342b7f6b"}
+IDS=[f"E{i:03d}" for i in range(1,37)]
+FAMILIES=("sparse","dense","structured_sat","structured_unsat","seeded","relabel")
+METHODS=("A","B","C")
+class Stop(Exception):pass
+def need(ok,msg):
+    if not ok:raise Stop(msg)
+def sha(b):return hashlib.sha256(b).hexdigest()
+def enc(o):return (json.dumps(o,ensure_ascii=True,separators=(",",":"),allow_nan=False)+"\n").encode("ascii")
+def dup(pairs):
+    d={}
+    for k,v in pairs:
+        need(k not in d,"duplicate JSON key");d[k]=v
+    return d
+def badconst(x):raise Stop("nonfinite JSON")
+def parse(b):return json.loads(b,object_pairs_hook=dup,parse_constant=badconst)
+def parents(p):
+    need(p.is_absolute() and p.is_relative_to(R),"path outside scope")
+    q=p.parent
+    while q!=R.parent:
+        st=q.lstat()
+        need(stat.S_ISDIR(st.st_mode) and not stat.S_ISLNK(st.st_mode) and not(st.st_mode&0o077),"unsafe directory")
+        q=q.parent
+def read(p,lim):
+    parents(p);fd=os.open(p,os.O_RDONLY|os.O_NOFOLLOW)
+    with os.fdopen(fd,"rb") as f:
+        a=os.fstat(f.fileno());need(stat.S_ISREG(a.st_mode) and not(a.st_mode&0o077) and a.st_size<=lim,"unsafe input")
+        b=f.read(lim+1);z=os.fstat(f.fileno())
+        need(len(b)==a.st_size and (a.st_size,a.st_ino,a.st_mtime_ns)==(z.st_size,z.st_ino,z.st_mtime_ns),"file changed")
+    return b
+def rows(b,lim=1024):
+    need(b.endswith(b"\n") and b"\r" not in b,"noncanonical rows")
+    l=b.splitlines(keepends=True)
+    need(all(len(x)<=lim for x in l),"row cap")
+    a=[parse(x) for x in l];need(b"".join(enc(x) for x in a)==b,"canonical mismatch")
+    return a
+def frozen(name,h,cap):
+    b=read(R/"corpus"/name,cap);need(sha(b)==h,"frozen hash mismatch");return rows(b,512)
+def graphs():
+    data=frozen("eval.jsonl",EH,18432);need(len(data)==36,"graph count")
+    g={}
+    for i,d in zip(IDS,data):
+        need(type(d) is dict and list(d)==["id","n","edges"] and d["id"]==i and type(d["n"]) is int and 6<=d["n"]<=10,"graph schema")
+        n=d["n"];e=d["edges"]
+        need(type(e) is list and len(e)<=n*(n-1)//2 and all(type(x) is list and len(x)==2 and all(type(v) is int for v in x) and 0<=x[0]<x[1]<n for x in e),"edge schema")
+        need(e==sorted(e) and len({tuple(x) for x in e})==len(e),"edge order")
+        g[i]=d
+    return g
+def seal(role,slots):
+    d=R/role/"final-evidence";parents(d/"ledger.jsonl")
+    need({p.name for p in d.iterdir()}=={"ledger.jsonl","metadata.json","SHA256SUMS.txt"},"inventory")
+    led=read(d/"ledger.jsonl",len(slots)*1024);mb=read(d/"metadata.json",8192);man=read(d/"SHA256SUMS.txt",8192)
+    need(man==f"{sha(led)}  ledger.jsonl\n{sha(mb)}  metadata.json\n".encode("ascii"),"manifest mismatch")
+    need(len(led)+len(mb)+len(man)<=262144,"campaign evidence cap")
+    m=parse(mb);need(enc(m)==mb,"metadata canonical")
+    keys={"source_sha256","eval_sha256","observed_ns","slots","stopped"}|({"schedule_sha256"} if role=="candidate" else set())
+    need(set(m)==keys and m["source_sha256"]==SRC[role] and m["eval_sha256"]==EH and (role=="oracle" or m["schedule_sha256"]==SH),"metadata identity")
+    need(type(m["slots"]) is int and m["slots"]==len(slots) and m["stopped"] is False and type(m["observed_ns"]) is int and 0<m["observed_ns"]<=120_000_000_000,"campaign stopped/incomplete/timed")
+    rr=rows(led);need(len(rr)==len(slots),"missing slots")
+    for j,(row,(i,method)) in enumerate(zip(rr,slots),1):
+        need(type(row) is dict and list(row)==["slot","id","method","status","solver_ns","result"] and type(row["slot"]) is int and row["slot"]==j and row["id"]==i and row["method"]==method and row["status"]=="COMPLETE","slot mismatch")
+        t=row["solver_ns"];need(type(t) is int and 0<t<=(2_000_000_000 if role=="oracle" else 750_000_000),"observed per-slot bound")
+    sm=sum(x["solver_ns"] for x in rr); mx=max(x["solver_ns"] for x in rr)
+    need(sm<=m["observed_ns"],"timing relation")
+    return rr,dict(manifest_sha256=sha(man),ledger_sha256=sha(led),metadata_sha256=sha(mb),entries_verified=2,slots_complete=len(rr),sum_solver_ns=sm,max_solver_ns=mx,observed_campaign_ns=m["observed_ns"])
+def witness(g,q):
+    d=q["decision"];w=q["witness"];n=g["n"]
+    need(d in ("SAT","UNSAT"),"decision")
+    if d=="SAT":need(type(w) is list and len(w)==n and all(type(x) is int and 0<=x<3 for x in w) and all(w[a]!=w[b] for a,b in g["edges"]),"witness invalid")
+    else:need(w is None,"UNSAT witness")
+    return d
+def oracle(G):
+    rr,s=seal("oracle",[(i,"O") for i in IDS]);dec={};sat=0
+    for x in rr:
+        i=x["id"];g=G[i];q=x["result"];n=g["n"];m=len(g["edges"])
+        need(list(q)==["decision","witness","assignments","digit_visits","edge_checks"],"oracle schema")
+        d=witness(g,q);a=q["assignments"];v=q["digit_visits"];c=q["edge_checks"]
+        need(all(type(k) is int for k in (a,v,c)) and 1<=a<=3**n and v==n*a and 0<=c<=m*a,"oracle bounds")
+        if d=="UNSAT":need(a==3**n and c>=a,"oracle exhaustion")
+        else:
+            index=0
+            for z in q["witness"]:index=3*index+z
+            need(a==index+1 and c>=a-1+m,"oracle lexicographic relation");sat+=1
+        dec[i]=d
+    return dec,dict(mode="oracle-only",verification="PASS",eval_sha256=EH,oracle_evidence=s,counter_rows_passed=36,sat_witnesses_validated=sat,unsat_exhaustion_counts_validated=36-sat,oracle_label_disclosure=False)
+def candidate_checks(g,q,method):
+    d=witness(g,q);need(list(q)==["decision","witness","counters"],"candidate result schema")
+    c=q["counters"];n=g["n"];m=len(g["edges"]);P=n*(n-1)//2;T=(3**(n+1)-1)//2;I=(3**n-1)//2;S=(3**(n+1)-2*n-3)//4
+    caps={"nodes":T,"internal_states":I,"trials":3*I,"assignments":T-1,"backtracks":T-1,"selector_inspections":n*I,"branch_neighbor_inspections":(n-1)*3*I,"branch_color_comparisons":(n-1)*3*I,"mrv_scores":S,"mrv_probes":3*S,"heuristic_neighbor_inspections":3*S*(n-1),"heuristic_color_comparisons":3*S*(n-1),"mrv_key_comparisons":S-I,"degree_entries":2*P,"sort_comparisons":P,"sort_shifts":P}
+    need(list(c)==list(caps) and all(type(c[k]) is int and 0<=c[k]<=caps[k] for k in caps),"counter bounds")
+    nn,ii,tt,aa,bb=(c[k] for k in ("nodes","internal_states","trials","assignments","backtracks"))
+    sat=int(d=="SAT")
+    degrees=[sum(x in e for e in g["edges"]) for x in range(n)]
+    md=max(degrees)
+    need(nn==1+aa==ii+sat and 1<=ii and aa<=tt<=3*ii and bb==aa-n*sat and bb>=0 and (sat or tt==3*ii),"tree identities")
+    need(ii<=c["selector_inspections"]<=n*ii and tt-aa<=c["branch_color_comparisons"]<=c["branch_neighbor_inspections"]<=md*tt,"branch counts")
+    if method=="C":need(c["selector_inspections"]==n*ii and ii<=c["mrv_scores"]<=min(S,n*ii) and c["mrv_probes"]==3*c["mrv_scores"] and c["mrv_key_comparisons"]==c["mrv_scores"]-ii and c["heuristic_color_comparisons"]<=c["heuristic_neighbor_inspections"]<=md*c["mrv_probes"],"MRV counts")
+    else:need(all(c[k]==0 for k in ("mrv_scores","mrv_probes","mrv_key_comparisons","heuristic_neighbor_inspections","heuristic_color_comparisons")),"non-MRV")
+    if method=="B":
+        a=[];checks=shifts=0
+        for v in range(n):
+            pos=len(a)
+            while pos>0:
+                checks+=1;old=a[pos-1]
+                if (-degrees[old],old)<=(-degrees[v],v):break
+                shifts+=1;pos-=1
+            a.insert(pos,v)
+        need(c["degree_entries"]==2*m and c["sort_comparisons"]==checks and c["sort_shifts"]==shifts,"B ordering arithmetic")
+    else:need(c["degree_entries"]==c["sort_comparisons"]==c["sort_shifts"]==0,"non-B")
+    return d,dict(c)
+def exact(f):return [f.numerator,f.denominator]
+def median(x):
+    y=sorted(x);n=len(y)
+    return y[n//2] if n%2 else (y[n//2-1]+y[n//2])/2
+def ratio_summary(xs):
+    return dict(n=len(xs),median=exact(median(xs)) if xs else None,wins=sum(x>0 for x in xs),ties=sum(x==0 for x in xs),losses=sum(x<0 for x in xs))
+def scores(RR,ids,metric,base):
+    pairs=[(RR[g,base][metric],RR[g,"C"][metric]) for g in ids]
+    ratios=[Fraction(a-b,a) for a,b in pairs if a]
+    return dict(relative=ratio_summary(ratios),baseline_total=sum(a for a,b in pairs),C_total=sum(b for a,b in pairs),zero_baseline=sum(a==0 for a,b in pairs),wins=sum(b<a for a,b in pairs),ties=sum(a==b for a,b in pairs),losses=sum(b>a for a,b in pairs))
+def group(RR,ids):
+    return dict(n=len(ids),C_A=scores(RR,ids,"nodes","A"),C_B=scores(RR,ids,"nodes","B"),method_totals={m:{k:sum(RR[i,m][k] for i in ids) for k in ("nodes","inclusive_inspections","inclusive_comparisons","mrv_probes","selector_inspections","observed_solver_ns")} for m in METHODS})
+def write(name,obj,limit,raw=False):
+    data=obj if raw else enc(obj);need(len(data)<=limit,"verifier output cap")
+    p=V/name;parents(p);fd=os.open(p,os.O_WRONLY|os.O_CREAT|os.O_EXCL|os.O_NOFOLLOW,0o600)
+    with os.fdopen(fd,"wb") as f:need(f.write(data)==len(data),"short write");f.flush();os.fsync(f.fileno())
+    need(read(p,limit)==data,"private verifier readback")
+def final(G,dec,orec):
+    need(read(V/"oracle-verification.json",8192)==enc(orec),"sealed oracle changed")
+    m=frozen("mapping.jsonl",MH,8192);s=frozen("schedule.jsonl",SH,8192)
+    need(len(m)==len(s)==36,"mapping/schedule count")
+    by={};families={};slots=[];digestorder=[]
+    for i,x,y in zip(IDS,m,s):
+        need(list(x)==["id","source","family","seed","pair","n","m","digest"] and x["id"]==i and x["n"]==G[i]["n"] and x["m"]==len(G[i]["edges"]),"mapping schema")
+        src=x["source"];k=int(src[1:]);f=FAMILIES[(k-1)//6]
+        need(src==f"G{k:02d}" and 1<=k<=36 and src not in by and x["family"]==f and x["seed"]==(f"R{k-24:02d}" if 25<=k<=30 else None) and x["pair"]==(f"P{(k-31)//2+1:02d}" if k>=31 else None),"mapping identity")
+        h=sha(f"IRL-PUBLIC-001|opaque|{src}".encode("ascii"));need(x["digest"]==h,"opaque digest")
+        digestorder.append((h,src));by[src]=i;families[i]=f
+        need(list(y)==["id","methods"] and y["id"]==i and type(y["methods"]) is str and sorted(y["methods"])==list(METHODS),"schedule identity")
+        slots.extend((i,t) for t in y["methods"])
+    need(digestorder==sorted(digestorder) and len(set(slots))==108,"opaque/schedule order")
+    for i in IDS:
+        if families[i]=="structured_sat":need(dec[i]=="SAT","static SAT stratum mismatch")
+        if families[i]=="structured_unsat":need(dec[i]=="UNSAT","static UNSAT stratum mismatch")
+    pairs=[]
+    for k,p in enumerate(([3,0,6,2,5,1,4],[5,2,7,0,3,6,1,4],[6,1,9,3,8,0,4,7,2,5])):
+        a=by[f"G{31+2*k:02d}"];b=by[f"G{32+2*k:02d}"]
+        need(G[a]["n"]==G[b]["n"]==len(p) and G[b]["edges"]==sorted(sorted((p[i],p[j])) for i,j in G[a]["edges"]) and dec[a]==dec[b],"relabel relation")
+        pairs.append((a,b))
+    rr,sseal=seal("candidate",slots);out={};sat=0
+    for x in rr:
+        i=x["id"];method=x["method"];d,c=candidate_checks(G[i],x["result"],method)
+        need(d==dec[i],"oracle decision disagreement")
+        sat+=d=="SAT";c["inclusive_inspections"]=c["branch_neighbor_inspections"]+c["heuristic_neighbor_inspections"];c["inclusive_comparisons"]=c["branch_color_comparisons"]+c["heuristic_color_comparisons"];c["observed_solver_ns"]=x["solver_ns"];out[i,method]=c
+    A=[Fraction(out[i,"A"]["nodes"]-out[i,"C"]["nodes"],out[i,"A"]["nodes"]) for i in IDS]
+    metrics=("nodes","inclusive_inspections","inclusive_comparisons","observed_solver_ns")
+    allmetrics=list(out[IDS[0],"A"])
+    comparisons={b:{k:scores(out,IDS,k,b) for k in metrics} for b in ("A","B")}
+    members={i for pair in pairs for i in pair};collapsed={}
+    for b in ("A","B"):
+        def red(i):return Fraction(out[i,b]["nodes"]-out[i,"C"]["nodes"],out[i,b]["nodes"])
+        z=[red(i) for i in IDS if i not in members]+[(red(a)+red(c))/2 for a,c in pairs]
+        need(len(z)==33,"pair collapse");collapsed[b]=ratio_summary(z)
+    adverse=[]
+    for i in IDS:
+        for b in ("A","B"):
+            worse={k:[out[i,b][k],out[i,"C"][k]] for k in allmetrics if out[i,"C"][k]>out[i,b][k]}
+            if worse:adverse.append(dict(id=i,baseline=b,family=families[i],decision=dec[i],higher_C_cost=worse))
+    raw=b"".join(enc(x) for x in adverse);need(len(raw)<=65536,"adverse cap")
+    result=dict(verification="PASS",scientific_disposition="PRACTICAL_H1_THRESHOLD_MET_ON_FROZEN_CORPUS" if median(A)>=Fraction(1,5) and sum(x>0 for x in A)>=22 else "PRACTICAL_H1_THRESHOLD_NOT_MET_ON_FROZEN_CORPUS",all_108_completed_and_correct=True,primary_requirement=dict(minimum_median=[1,5],minimum_strict_wins=22,observed_median=exact(median(A)),**{k:v for k,v in ratio_summary(A).items() if k not in ("median","n")}),oracle_evidence=orec["oracle_evidence"],candidate_evidence={**sseal,"correct_decisions":108,"counter_rows_passed":108,"sat_witnesses_validated":sat},overall_C_vs_baselines=comparisons,six_family_strata={f:group(out,[i for i in IDS if families[i]==f]) for f in FAMILIES},SAT_UNSAT_strata={d:group(out,[i for i in IDS if dec[i]==d]) for d in ("SAT","UNSAT")},relabel_sensitivity={"pairs":[dict(base=a,relabelled=b,nodes={m:[out[a,m]["nodes"],out[b,m]["nodes"]] for m in METHODS}) for a,b in pairs],"collapsed_33_units":collapsed},all_method_counter_totals={m:{k:sum(out[i,m][k] for i in IDS) for k in allmetrics} for m in METHODS},adverse_evidence=dict(rows=len(adverse),sha256=sha(raw),bytes=len(raw)),limitations=["Synthetic frozen corpus; dependent relabel pairs","Operational independence IV02-B; provider trace unavailable","Native resource controls and hard cancellation unverified","Timing descriptive; no general superiority or novelty claim"])
+    need(len(enc(result))<=16384,"summary cap")
+    if raw:write("adverse-rows.jsonl",raw,65536,True)
+    write("final-analysis.json",result,16384)
+def main():
+    mode=sys.argv[1] if len(sys.argv)==2 else ""
+    if mode not in ("oracle-only","final"):return 2
+    try:
+        g=graphs();dec,rec=oracle(g)
+        if mode=="oracle-only":write("oracle-verification.json",rec,8192)
+        else:final(g,dec,rec)
+        return 0
+    except (Stop,OSError,ValueError,TypeError,KeyError,IndexError) as e:
+        try:write("oracle-verification.json" if mode=="oracle-only" else "final-analysis.json",dict(verification="STOP",scientific_disposition="NOT_EVALUABLE",reason=str(e)[:160],raw_evidence_preserved=True,retry_authorised=False),8192)
+        except Exception:pass
+        return 2
+if __name__=="__main__":sys.exit(main())
+

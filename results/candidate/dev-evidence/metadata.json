@@ -1,0 +1,1 @@
+{"source_sha256":"39df6c63992813764aac1672d81e67bda1da6a38aeb237803fc2fc6a342b7f6b","malformed_rejected":4,"python":"CPython isolated flags -E -s -B; verified separately","slots":24,"stopped":false,"observed_ns":6818759,"timing_limitation":"descriptive; not hard outer timeout","dev_sha256":"5b05bec52a0f917e2d6c2d17231c70e5eba362ef8d5783f356e23fa3ee778118"}

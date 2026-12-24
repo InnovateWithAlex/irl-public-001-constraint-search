@@ -1,0 +1,83 @@
+path,allocated_license,scope_and_activation
+CITATION.cff,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+LICENSE-MAP.csv,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+LICENSES/CC-BY-4.0.txt,Existing standard legal text,Standard licence wording; no new grant by inclusion. See LICENSING.md for activation.
+LICENSES/MIT.txt,Existing standard legal text,Standard licence wording; no new grant by inclusion. See LICENSING.md for activation.
+LICENSING.md,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+README.md,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+SHA256SUMS.txt,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+datasets/SHA256SUMS.txt,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+datasets/dev.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+datasets/eval.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+datasets/mapping.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+datasets/schedule.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+figures/01-paired-node-reductions.png,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+figures/02-aggregate-effort.png,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+figures/03-structure-sensitivity.png,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+paper/Research-Paper-001-v1.0.docx,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+paper/Research-Paper-001-v1.0.pdf,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+protocol/frozen-scientific-protocol.md,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+reproduction/README.md,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+reproduction/historical/candidate-dev_run_v2.py.txt,MIT,Eligible author-controlled original software contribution; historical extracts documentary only; effective upon authorised public release.
+reproduction/historical/candidate-final_run.redacted.py.txt,MIT,Eligible author-controlled original software contribution; historical extracts documentary only; effective upon authorised public release.
+reproduction/historical/materialize.py.txt,MIT,Eligible author-controlled original software contribution; historical extracts documentary only; effective upon authorised public release.
+reproduction/historical/oracle-dev_run_v2.py.txt,MIT,Eligible author-controlled original software contribution; historical extracts documentary only; effective upon authorised public release.
+reproduction/historical/oracle-final_run.redacted.py.txt,MIT,Eligible author-controlled original software contribution; historical extracts documentary only; effective upon authorised public release.
+reproduction/historical/validate_corpus.py.txt,MIT,Eligible author-controlled original software contribution; historical extracts documentary only; effective upon authorised public release.
+results/README.md,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/accepted-results-108-slots.csv,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/adverse-rows.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/SHA256SUMS.txt,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/ledger.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/metadata.json,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-01.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-02.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-03.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-04.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-05.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-06.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-07.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-08.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-09.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-10.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-11.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-12.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-13.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-14.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-15.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-16.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-17.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-18.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-19.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-20.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-21.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-22.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-23.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/dev-evidence/slot-24.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/final-evidence/SHA256SUMS.txt,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/final-evidence/ledger.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/candidate/final-evidence/metadata.json,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/final-analysis.json,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/oracle/dev-evidence/SHA256SUMS.txt,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/oracle/dev-evidence/ledger.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/oracle/dev-evidence/metadata.json,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/oracle/dev-evidence/slot-01.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/oracle/dev-evidence/slot-02.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/oracle/dev-evidence/slot-03.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/oracle/dev-evidence/slot-04.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/oracle/dev-evidence/slot-05.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/oracle/dev-evidence/slot-06.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/oracle/dev-evidence/slot-07.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/oracle/dev-evidence/slot-08.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/oracle/final-evidence/SHA256SUMS.txt,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/oracle/final-evidence/ledger.jsonl,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+results/oracle/final-evidence/metadata.json,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+src/oracle.py,MIT,Eligible author-controlled original software contribution; historical extracts documentary only; effective upon authorised public release.
+src/solver.py,MIT,Eligible author-controlled original software contribution; historical extracts documentary only; effective upon authorised public release.
+third-party-notices/Carlito-SIL-OFL-notice.txt,OFL-1.1,Third-party notices excluded from new research licence.
+third-party-notices/DejaVu-Bitstream-Vera-notice.txt,Bitstream-Vera/DejaVu existing terms,Third-party notices excluded from new research licence.
+third-party-notices/Liberation-SIL-OFL-notice.txt,OFL-1.1,Third-party notices excluded from new research licence.
+third-party-notices/README.md,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+verification/README.md,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+verification/oracle-verification.json,CC-BY-4.0,Only applicable rights in eligible author-controlled materials; third-party rights and unprotected facts excluded; effective upon authorised public release.
+verification/verify_final.redacted.py.txt,MIT,Eligible author-controlled original software contribution; historical extracts documentary only; effective upon authorised public release.

@@ -1,0 +1,8 @@
+{"slot":1,"id":"D01","method":"O","status":"COMPLETE","solver_ns":5918,"result":{"decision":"SAT","witness":[0,0,0,0],"assignments":1,"digit_visits":4,"edge_checks":0}}
+{"slot":2,"id":"D02","method":"O","status":"COMPLETE","solver_ns":11177,"result":{"decision":"SAT","witness":[0,1,0,1],"assignments":11,"digit_visits":44,"edge_checks":15}}
+{"slot":3,"id":"D03","method":"O","status":"COMPLETE","solver_ns":12949,"result":{"decision":"SAT","witness":[0,1,0,1,2],"assignments":33,"digit_visits":165,"edge_checks":49}}
+{"slot":4,"id":"D04","method":"O","status":"COMPLETE","solver_ns":26119,"result":{"decision":"UNSAT","witness":null,"assignments":81,"digit_visits":324,"edge_checks":213}}
+{"slot":5,"id":"D05","method":"O","status":"COMPLETE","solver_ns":82323,"result":{"decision":"UNSAT","witness":null,"assignments":243,"digit_visits":1215,"edge_checks":639}}
+{"slot":6,"id":"D06","method":"O","status":"COMPLETE","solver_ns":48662,"result":{"decision":"SAT","witness":[0,1,2,0,1,2],"assignments":141,"digit_visits":846,"edge_checks":245}}
+{"slot":7,"id":"D07","method":"O","status":"COMPLETE","solver_ns":53099,"result":{"decision":"SAT","witness":[0,1,2,1,1,1],"assignments":149,"digit_visits":894,"edge_checks":304}}
+{"slot":8,"id":"D08","method":"O","status":"COMPLETE","solver_ns":19008,"result":{"decision":"SAT","witness":[0,0,0,0,1,1,1,1],"assignments":41,"digit_visits":328,"edge_checks":74}}

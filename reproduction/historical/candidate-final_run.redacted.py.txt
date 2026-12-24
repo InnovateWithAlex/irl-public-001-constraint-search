@@ -1,0 +1,142 @@
+import hashlib
+import json
+import time
+START=time.monotonic_ns()
+EVAL="../corpus/eval.jsonl"
+EXPECTED_EVAL="3d121baebcb9f68d5d881241dcc73221b8a9c6f1a186e60d6dfc9f9624e2048e"
+def fail_unless(ok,msg):
+    if not ok: raise RuntimeError(msg)
+def read_checked(path,max_size,digest):
+    with open(path,"rb") as f:raw=f.read(max_size+1)
+    fail_unless(len(raw)<=max_size,"input cap")
+    fail_unless(hashlib.sha256(raw).hexdigest()==digest,"hash mismatch")
+    return raw
+def no_dupes(pairs):
+    out={}
+    for k,v in pairs:
+        if k in out: raise ValueError("duplicate key")
+        out[k]=v
+    return out
+def reject_constant(v): raise ValueError("nonfinite")
+def enc(obj):
+    return json.dumps(obj,ensure_ascii=True,separators=(",",":"),allow_nan=False).encode("ascii")+b"\n"
+def result_check(graph,result):
+    decision=result["decision"]
+    witness=result["witness"]
+    fail_unless(decision in ("SAT","UNSAT"),"decision")
+    if decision=="SAT":
+        fail_unless(type(witness) is list and len(witness)==graph["n"] and all(type(x) is int and 0<=x<3 for x in witness) and all(witness[i]!=witness[j] for i,j in graph["edges"]),"invalid witness")
+    else:
+        fail_unless(witness is None,"UNSAT had witness")
+def write_new(path,b,cap):
+    fail_unless(len(b)<=cap,"artifact cap")
+    with open(path,"xb") as f: 
+        wrote=f.write(b)
+        fail_unless(wrote==len(b),"short write")
+        f.flush()
+    with open(path,"rb") as f:fail_unless(f.read(cap+1)==b,"readback")
+def manifest(dest,files):
+    data=b""
+    total=0
+    for p in files:
+        with open(p,"rb") as f:b=f.read(262145)
+        fail_unless(len(b)<=262144,"manifest file cap")
+        total+=len(b)
+        data+=f"{hashlib.sha256(b).hexdigest()}  {p.rsplit(chr(47),1)[-1]}\n".encode("ascii")
+    fail_unless(total+len(data)<=262144 and len(files)<=32,"campaign cap")
+    write_new(dest+"/SHA256SUMS.txt",data,8192)
+def load_evaluation():
+    raw=read_checked(EVAL,18432,EXPECTED_EVAL)
+    rows=raw.splitlines(keepends=True)
+    fail_unless(len(rows)==36,"graph row count")
+    graphs=[]
+    for i,line in enumerate(rows,1):
+        fail_unless(len(line)<=512 and line.endswith(b"\n"),"row bytes")
+        d=json.loads(line,object_pairs_hook=no_dupes,parse_constant=reject_constant)
+        fail_unless(enc(d)==line and type(d) is dict and list(d)==["id","n","edges"] and d["id"]==f"E{i:03d}" and type(d["n"]) is int and 6<=d["n"]<=10,"schema")
+        n=d["n"]; edges=d["edges"]
+        fail_unless(type(edges) is list and len(edges)<=min(45,n*(n-1)//2),"edge bound")
+        last=(-1,-1)
+        for edge in edges:
+            fail_unless(type(edge) is list and len(edge)==2 and all(type(x) is int for x in edge),"edge type")
+            a,b=edge
+            fail_unless(0<=a<b<n and (a,b)>last,"edge order")
+            last=(a,b)
+        graphs.append(d)
+    return graphs
+EXPECTED_SCHEDULE="680fd076d900d690301bbab3c97e7ea025255c73a13ca18692609ee833dd6800"
+def load_schedule(graphs):
+    raw=read_checked("../corpus/schedule.jsonl",8192,EXPECTED_SCHEDULE)
+    rows=raw.splitlines(keepends=True)
+    fail_unless(len(rows)==36,"schedule row count")
+    plan=[]
+    for graph,line in zip(graphs,rows):
+        fail_unless(len(line)<=512 and line.endswith(b"\n"),"schedule row bytes")
+        d=json.loads(line,object_pairs_hook=no_dupes,parse_constant=reject_constant)
+        fail_unless(type(d) is dict and list(d)==["id","methods"] and enc(d)==line and d["id"]==graph["id"] and type(d["methods"]) is str and d["methods"] in ("ABC","ACB","BAC","BCA","CAB","CBA"),"schedule schema")
+        for method in d["methods"]:
+            plan.append((graph,method))
+    fail_unless(len(plan)==108,"schedule slots")
+    return plan
+def run_campaign(plan, solve_one, check, slot_limit_ns, phase_limit_ns):
+    dest="final-evidence"
+    ledger_path="final-evidence/ledger.jsonl"
+    stopped=False
+    digest=hashlib.sha256()
+    total_bytes=0
+    with open(ledger_path,"xb") as f:
+        for slot,(graph,method) in enumerate(plan,1):
+            row={"slot":slot,"id":graph["id"],"method":method,"status":"UNEXECUTED"}
+            if not stopped:
+                t=time.monotonic_ns()
+                if t-START>phase_limit_ns:
+                    row["status"]="INCOMPLETE";row["error"]="observed slot phase time boundary";stopped=True
+                else:
+                    try:
+                        result=solve_one(graph,method)
+                        elapsed=time.monotonic_ns()-t
+                        row["solver_ns"]=elapsed;row["result"]=result
+                        fail_unless(elapsed<=slot_limit_ns,"slot observed deadline exceeded")
+                        fail_unless(time.monotonic_ns()-START<=phase_limit_ns,"observed slot phase time boundary")
+                        check(graph,result,method)
+                        row["status"]="COMPLETE"
+                    except Exception as exc:
+                        row["status"]="INCOMPLETE";row["error"]=type(exc).__name__+": "+str(exc)[:160];stopped=True
+            b=enc(row)
+            fail_unless(len(b)<=1024 and total_bytes+len(b)<=len(plan)*1024,"ledger cap")
+            fail_unless(f.write(b)==len(b),"short ledger write")
+            f.flush()
+            total_bytes+=len(b);digest.update(b)
+    with open(ledger_path,"rb") as f:raw=f.read(len(plan)*1024+1)
+    fail_unless(len(raw)==total_bytes and hashlib.sha256(raw).digest()==digest.digest(),"ledger readback")
+    meta={"source_sha256":SRC,"eval_sha256":EXPECTED_EVAL,"observed_ns":time.monotonic_ns()-START,"slots":len(plan),"stopped":stopped,"schedule_sha256":EXPECTED_SCHEDULE}
+    write_new("final-evidence/metadata.json",enc(meta),8192)
+    manifest(dest,["final-evidence/ledger.jsonl","final-evidence/metadata.json"])
+    fail_unless(time.monotonic_ns()-START<=120_000_000_000,"campaign observed 120s exceeded")
+    fail_unless(not stopped,"incomplete campaign")
+    print("Final campaign complete",len(plan),"slots; independent verification pending")
+
+SRC="39df6c63992813764aac1672d81e67bda1da6a38aeb237803fc2fc6a342b7f6b"
+GATE_SHA="[REDACTED_HISTORICAL_AUTHORITY_DIGEST]"
+read_checked("authority-e01.txt",128,GATE_SHA)
+read_checked("solver.py",32768,SRC)
+from solver import solve
+graphs=load_evaluation()
+plan=load_schedule(graphs)
+fail_unless(time.monotonic_ns()-START<=8_000_000_000,"startup bound")
+def check(graph,result,method):
+    result_check(graph,result)
+    n=graph["n"];m=len(graph["edges"])
+    T=(3**(n+1)-1)//2;I=(3**n-1)//2;S=(3**(n+1)-2*n-3)//4;P=n*(n-1)//2
+    caps={"nodes":T,"internal_states":I,"trials":3*I,"assignments":T-1,"backtracks":T-1,"selector_inspections":n*I,"branch_neighbor_inspections":(n-1)*3*I,"branch_color_comparisons":(n-1)*3*I,"mrv_scores":S,"mrv_probes":3*S,"heuristic_neighbor_inspections":3*S*(n-1),"heuristic_color_comparisons":3*S*(n-1),"mrv_key_comparisons":S-I,"degree_entries":2*P,"sort_comparisons":P,"sort_shifts":P}
+    c=result["counters"]
+    fail_unless(set(c)==set(caps) and all(type(c[k]) is int and 0<=c[k]<=caps[k] for k in caps),"counter bounds")
+    fail_unless(c["nodes"]==1+c["assignments"] and c["backtracks"]<=c["assignments"] and c["branch_color_comparisons"]<=c["branch_neighbor_inspections"] and c["heuristic_color_comparisons"]<=c["heuristic_neighbor_inspections"],"counter consistency")
+    if method=="C": fail_unless(c["mrv_probes"]==3*c["mrv_scores"] and c["mrv_key_comparisons"]==c["mrv_scores"]-c["internal_states"] and c["selector_inspections"]==n*c["internal_states"],"MRV semantics")
+    else: fail_unless(all(c[k]==0 for k in ("mrv_scores","mrv_probes","mrv_key_comparisons","heuristic_neighbor_inspections","heuristic_color_comparisons")),"non-MRV counter")
+    if method=="B": fail_unless(c["degree_entries"]==2*m,"degree")
+    else: fail_unless(c["degree_entries"]==c["sort_comparisons"]==c["sort_shifts"]==0,"non-B counters")
+    if result["decision"]=="UNSAT":fail_unless(c["backtracks"]==c["assignments"] and c["trials"]==3*c["internal_states"],"UNSAT completeness")
+    else: fail_unless(c["assignments"]-c["backtracks"]==n,"SAT depth")
+
+run_campaign(plan,solve,check,750_000_000,89_000_000_000)

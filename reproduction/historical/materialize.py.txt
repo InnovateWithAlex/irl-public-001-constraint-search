@@ -1,0 +1,106 @@
+import hashlib
+import json
+from pathlib import Path
+import os
+
+ROOT=Path("IRL-PUBLIC-001-FW01")
+assert ROOT.is_dir() and not ROOT.is_symlink() and (ROOT.stat().st_mode & 0o777)==0o700
+os.umask(0o077)
+def q(s):
+    return {(a,b) if a<b else (b,a) for k,a in enumerate(s) for b in s[k+1:]}
+def p(s):
+    return {tuple(sorted((a,b))) for a,b in zip(s,s[1:])}
+def c(s):
+    return p(s)|{tuple(sorted((s[0],s[-1])))}
+def star(n):
+    return {(0,i) for i in range(1,n)}
+def wheel(n):
+    return c(list(range(n-1)))|{(i,n-1) for i in range(n-1)}
+def g(n,e):
+    return (n,set(e))
+G=[
+g(6,p(list(range(6)))),g(7,c(list(range(7)))),g(8,star(8)|{(1,2)}),
+g(9,c([0,1,2,3])|p([4,5,6,7])),g(10,{((v-1)//2,v) for v in range(1,10)}),g(10,c(list(range(10)))|{(1,5),(2,8)}),
+g(6,q(list(range(6)))-{(0,3),(1,4),(2,5)}),g(7,q(list(range(7)))-c(list(range(7)))),
+g(8,q(list(range(8)))-(c(list(range(8)))|{(0,2),(4,6)})),
+g(9,q(list(range(9)))-(q([0,1,2])|q([3,4,5])|q([6,7,8]))),g(10,q(list(range(10)))-c(list(range(10)))),
+g(8,q(list(range(8)))-(q([0,3,6])|q([1,4,7])|q([2,5]))),
+g(6,q([0,1,2])|q([3,4,5])|{(i,i+3) for i in range(3)}),
+g(8,p([0,1,2,3])|p([4,5,6,7])|{(i,i+4) for i in range(4)}),
+g(7,wheel(7)),g(9,{(i,i+1) for i in range(9) if i%3!=2}|{(i,i+3) for i in range(6)}),
+g(10,c([0,1,2,3,4])|c([5,6,7,8,9])|{(i,i+5) for i in range(5)}),
+g(8,q([0,1,2])|q([2,3,4])|q([4,5,6])|q([6,7,0])),
+g(6,wheel(6)),g(7,q([0,1,2])|{(i,j+3) for i in range(3) for j in range(3) if i!=j}|{(j+3,6) for j in range(3)}),
+g(8,wheel(8)),g(9,c(list(range(9)))|q([1,3,5,7])),g(10,wheel(10)),
+g(8,q([0,1])|c([2,3,4,5,6])|{(i,j) for i in range(2) for j in range(2,7)}|{(2,7),(6,7)})]
+sha_count=0
+for k,(n,percent) in enumerate([(6,25),(7,35),(8,45),(9,55),(10,65),(10,75)],1):
+    e=set()
+    for i in range(n):
+        for j in range(i+1,n):
+            raw=f"IRL-PUBLIC-001|R{k:02d}|{i}|{j}".encode("ascii")
+            assert len(raw)<=32 and sha_count<270
+            sha_count+=1
+            if int.from_bytes(hashlib.sha256(raw).digest()[:8],"big") < percent*(2**64)//100:
+                e.add((i,j))
+    G.append(g(n,e))
+base=[g(7,p(list(range(7)))|{(0,3),(1,5)}),g(8,c(list(range(8)))|{(0,3),(0,5),(1,5),(2,6)}),g(10,c(list(range(10)))|{(0,2),(0,4),(1,3),(2,4),(1,4),(3,7),(5,8),(6,9)})]
+perms=[[3,0,6,2,5,1,4],[5,2,7,0,3,6,1,4],[6,1,9,3,8,0,4,7,2,5]]
+for (n,edges),perm in zip(base,perms):
+    assert len(perm)==n and sorted(perm)==list(range(n))
+    G.append(g(n,edges))
+    G.append(g(n,{tuple(sorted((perm[i],perm[j]))) for i,j in edges}))
+assert len(G)==36 and sum(n*(n-1)//2 for n,_ in G)<=1620
+def encode(rows,max_line,total):
+    out=[]
+    for row in rows:
+        b=json.dumps(row,ensure_ascii=True,separators=(",",":")).encode("ascii")+b"\n"
+        assert len(b)<=max_line
+        out.append(b)
+    result=b"".join(out)
+    assert len(result)<=total
+    return result
+def row(i,n,e):
+    assert type(n) is int and 1<=n<=10 and len(e)<=n*(n-1)//2 and all(type(a) is int and type(b) is int and 0<=a<b<n for a,b in e)
+    return dict(id=i,n=n,edges=sorted(e))
+keys=[]
+for k in range(1,37):
+    symbolic=f"G{k:02d}"
+    raw=f"IRL-PUBLIC-001|opaque|{symbolic}".encode("ascii")
+    assert len(raw)<=32
+    keys.append((hashlib.sha256(raw).hexdigest(),symbolic,k))
+# Bounded insertion sort, lexicographic digest then symbolic ID.
+checks=0
+for k in range(1,len(keys)):
+    item=keys[k]
+    j=k
+    while j>0:
+        assert checks<630
+        checks+=1
+        if keys[j-1]<=item:break
+        keys[j]=keys[j-1];j-=1
+    keys[j]=item
+family=("sparse","dense","structured_sat","structured_unsat","seeded","relabel")
+methods=("ABC","ACB","BAC","BCA","CAB","CBA")
+evals=[]; mapping=[]; schedule=[]
+for rank,(digest,symbolic,k) in enumerate(keys,1):
+    ident=f"E{rank:03d}"
+    n,e=G[k-1]
+    evals.append(row(ident,n,e))
+    mapping.append(dict(id=ident,source=symbolic,family=family[(k-1)//6],seed=f"R{k-24:02d}" if 25<=k<=30 else None,pair=f"P{(k-31)//2+1:02d}" if k>=31 else None,n=n,m=len(e),digest=digest))
+    schedule.append(dict(id=ident,methods=methods[(k-1)%6]))
+dev=[g(4,set()),g(4,p(list(range(4)))),g(5,c(list(range(5)))),g(4,q(list(range(4)))),g(5,q([0,1,2,3])),g(6,q([0,1,2])|q([3,4,5])),g(6,star(6)|{(1,2)}),g(8,{(i,j) for i in range(4) for j in range(4,8)})]
+data={"eval.jsonl":encode(evals,512,18432),"mapping.jsonl":encode(mapping,512,8192),"schedule.jsonl":encode(schedule,512,8192),"dev.jsonl":encode([row(f"D{i:02d}",n,e) for i,(n,e) in enumerate(dev,1)],512,4096)}
+dest=ROOT/"corpus"
+assert not dest.exists()
+dest.mkdir(mode=0o700)
+for name,body in data.items():
+    with (dest/name).open("xb") as f:f.write(body)
+manifest="".join(f"{hashlib.sha256(body).hexdigest()}  {name}\n" for name,body in sorted(data.items())).encode("ascii")
+with (dest/"SHA256SUMS.txt").open("xb") as f:f.write(manifest)
+for name,body in data.items():
+    assert (dest/name).read_bytes()==body
+print("Corpus materialised once; four files; no solver/oracle.")
+print(manifest.decode("ascii"),end="")
+print("random SHA calls",sha_count,"opaque sort comparisons",checks)
+

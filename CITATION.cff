@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use these research materials, please cite the accompanying paper and identify the exact version used."
+title: "The Computational Value of Structural Information in Constraint Search"
+type: software
+authors:
+  - family-names: "Naudé"
+    given-names: "Alexander"
+    affiliation: "Independent Research Laboratory, Ireland"
+version: "1.0.0"
+repository-code: "https://github.com/InnovateWithAlex/irl-public-001-constraint-search"
+abstract: "A bounded empirical comparison of three established variable-ordering strategies for exact graph three-colourability on 36 synthetic graphs. All 108 decisions agreed with a separately authored exhaustive correctness oracle; the predeclared practical node-count improvement hypothesis was not supported. Independent read-only evidence verification was completed; fresh independently authored reproduction is deferred. This work has not undergone external peer review. See LICENSING.md for asset-specific rights; publication identifiers are recorded separately."
+keywords:
+  - graph colouring
+  - constraint satisfaction
+  - variable ordering
+  - exact search
+  - empirical evaluation

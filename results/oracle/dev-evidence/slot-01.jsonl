@@ -1,0 +1,1 @@
+{"slot":1,"id":"D01","method":"O","status":"COMPLETE","solver_ns":5918,"result":{"decision":"SAT","witness":[0,0,0,0],"assignments":1,"digit_visits":4,"edge_checks":0}}
